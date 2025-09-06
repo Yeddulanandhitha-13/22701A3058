@@ -1,0 +1,119 @@
+1.
+// 🛠 Setup
+const express = require('express');
+const bodyParser = require('body-parser');
+const Database = require('better-sqlite3');
+const { nanoid } = require('nanoid');
+const app = express();
+const port = 3000;
+const db = new Database('db.sqlite');
+app.use(bodyParser.json());
+
+// 🗄 Initialize Database
+db.prepare(`
+  CREATE TABLE IF NOT EXISTS urls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    original_url TEXT NOT NULL,
+    short_code TEXT UNIQUE NOT NULL
+  )
+`).run();
+
+// 🔗 API: Shorten URL
+app.post('/shorten', (req, res) => {
+  const { url } = req.body;
+  if (!url) return res.status(400).json({ error: 'Missing URL' });
+  const shortCode = nanoid(6);
+  try {
+    db.prepare('INSERT INTO urls (original_url, short_code) VALUES (?, ?)').run(url, shortCode);
+    const shortUrl = ${req.protocol}://${req.get('host')}/${shortCode};
+    res.json({ short_url: shortUrl });
+  } catch {
+    res.status(500).json({ error: 'Failed to shorten URL' });
+  }
+});
+
+// ↪ API: Redirect to Original URL
+app.get('/:code', (req, res) => {
+  const code = req.params.code;
+  const row = db.prepare('SELECT original_url FROM urls WHERE short_code = ?').get(code);
+  if (row) res.redirect(row.original_url);
+  else res.status(404).json({ error: 'Short URL not found' });
+});
+
+// 🚀 Start Server
+app.listen(port, () => {
+  console.log(Server running at http://localhost:${port});
+});
+
+
+
+
+
+
+2. server web app
+
+import React, { useState } from 'react';
+
+export default function App() {
+  const [inputUrl, setInputUrl] = useState('');
+  const [shortUrl, setShortUrl] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleShorten = async () => {
+    setError('');
+    setShortUrl('');
+    if (!inputUrl) {
+      setError('Please enter a URL');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch('/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: inputUrl }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setShortUrl(data.short_url);
+      } else {
+        setError(data.error || 'Failed to shorten URL');
+      }
+    } catch {
+      setError('Network error');
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ maxWidth: 500, margin: '3rem auto', fontFamily: 'Arial, sans-serif' }}>
+      <h1>URL Shortener</h1>
+      <input
+        type="text"
+        placeholder="Enter your long URL"
+        value={inputUrl}
+        onChange={e => setInputUrl(e.target.value)}
+        style={{ width: '100%', padding: '0.5rem', fontSize: '1rem' }}
+      />
+      <button
+        onClick={handleShorten}
+        style={{ marginTop: '1rem', padding: '0.5rem 1rem', fontSize: '1rem' }}
+        disabled={loading}
+      >
+        {loading ? 'Shortening...' : 'Shorten URL'}
+      </button>
+
+      {error && <p style={{ color: 'red', marginTop: '1rem' }}>{error}</p>}
+
+      {shortUrl && (
+        <p style={{ marginTop: '1rem' }}>
+          Short URL:{' '}
+          <a href={shortUrl} target="_blank" rel="noopener noreferrer">
+            {shortUrl}
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
