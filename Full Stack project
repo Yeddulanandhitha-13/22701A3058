@@ -1,5 +1,5 @@
 1.
-// 🛠 Setup
+// Setup
 const express = require('express');
 const bodyParser = require('body-parser');
 const Database = require('better-sqlite3');
@@ -9,7 +9,7 @@ const port = 3000;
 const db = new Database('db.sqlite');
 app.use(bodyParser.json());
 
-// 🗄 Initialize Database
+// Initialize Database
 db.prepare(`
   CREATE TABLE IF NOT EXISTS urls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,7 +18,7 @@ db.prepare(`
   )
 `).run();
 
-// 🔗 API: Shorten URL
+// API: Shorten URL
 app.post('/shorten', (req, res) => {
   const { url } = req.body;
   if (!url) return res.status(400).json({ error: 'Missing URL' });
@@ -32,7 +32,7 @@ app.post('/shorten', (req, res) => {
   }
 });
 
-// ↪ API: Redirect to Original URL
+// API: Redirect to Original URL
 app.get('/:code', (req, res) => {
   const code = req.params.code;
   const row = db.prepare('SELECT original_url FROM urls WHERE short_code = ?').get(code);
@@ -40,7 +40,7 @@ app.get('/:code', (req, res) => {
   else res.status(404).json({ error: 'Short URL not found' });
 });
 
-// 🚀 Start Server
+// Start Server
 app.listen(port, () => {
   console.log(Server running at http://localhost:${port});
 });
